@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Beautiful Image Gallery</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#00adb5;
+      --muted:#9aa6b2;
+      --glass: rgba(255,255,255,0.04);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg,var(--bg),#08101a 60%);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:28px;
+    }
+
+    .container{
+      max-width:1200px;
+      margin:0 auto;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:18px;
+    }
+    h1{
+      font-size:1.25rem;
+      margin:0;
+      letter-spacing:0.2px;
+    }
+    .subtitle{color:var(--muted); font-size:0.9rem}
+
+    .filters{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .filter-btn{
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,0.05);
+      color:var(--muted);
+      padding:8px 12px;
+      border-radius:999px;
+      cursor:pointer;
+      transition:all .18s ease;
+      font-weight:600;
+    }
+    .filter-btn.active{
+      color:#042027;
+      background:linear-gradient(90deg,var(--accent),#00c6d6);
+      box-shadow:0 6px 18px rgba(0,173,181,0.14);
+      transform:translateY(-3px);
+    }
+
+    .gallery{
+      margin-top:20px;
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:14px;
+    }
+    .card{
+      position:relative;
+      overflow:hidden;
+      border-radius:12px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      cursor:pointer;
+      transition:transform .35s cubic-bezier(.2,.9,.28,1), box-shadow .25s;
+      box-shadow: 0 6px 18px rgba(2,6,10,0.25);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    .card:hover{
+      transform:translateY(-7px) scale(1.01);
+      box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+    }
+    .card img{
+      width:100%;
+      height:210px;
+      object-fit:cover;
+      display:block;
+      transition: transform .8s ease;
+      transform-origin:center;
+    }
+    .card:hover img{ transform:scale(1.08) }
+
+    .card .meta{
+      position:absolute;
+      left:12px;
+      bottom:12px;
+      right:12px;
+      color:white;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:center;
+      pointer-events:none;
+    }
+    .meta .title{
+      background:linear-gradient(90deg, rgba(0,0,0,0.28), rgba(0,0,0,0.15));
+      padding:8px 10px;
+      border-radius:8px;
+      font-weight:700;
+      font-size:0.95rem;
+      pointer-events:none;
+    }
+    .meta .tag{
+      background:rgba(255,255,255,0.08);
+      color:var(--muted);
+      padding:6px 8px;
+      border-radius:8px;
+      font-size:0.8rem;
+      pointer-events:none;
+    }
+
+    .lightbox{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(0deg, rgba(0,0,0,0.72), rgba(0,0,0,0.6));
+      z-index:9999;
+      padding:24px;
+    }
+    .lightbox.open{ display:flex; }
+
+    .lb-card{
+      position:relative;
+      max-width:1100px;
+      width:100%;
+      border-radius:14px;
+      overflow:hidden;
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      box-shadow:0 20px 60px rgba(2,6,10,0.6);
+    }
+    .lb-media{
+      width:100%;
+      height:70vh;
+      max-height:820px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:#000;
+    }
+    .lb-media img{
+      max-width:100%;
+      max-height:100%;
+      object-fit:contain;
+      transition:transform .35s ease;
+    }
+
+    .lb-info{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      padding:14px 18px;
+      border-top:1px solid rgba(255,255,255,0.03);
+    }
+    .lb-caption{ font-weight:700 }
+    .lb-controls{ display:flex; gap:8px; align-items:center }
+
+    .icon-btn{
+      background:transparent;
+      border:none;
+      color:var(--muted);
+      padding:8px;
+      border-radius:8px;
+      cursor:pointer;
+      font-size:1.05rem;
+      transition:all .12s;
+    }
+    .icon-btn:hover{ color:white; transform:translateY(-3px) }
+
+    .side-nav{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      pointer-events:none;
+    }
+    .side-nav button{
+      pointer-events:auto;
+      background:linear-gradient(90deg, rgba(0,0,0,0.26), rgba(0,0,0,0.16));
+      border:none;
+      color:white;
+      height:64px;
+      width:64px;
+      border-radius:999px;
+      margin:12px;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 6px 18px rgba(0,0,0,0.45);
+      transition:transform .12s;
+      font-size:24px;
+    }
+    .side-nav button:active{ transform:scale(.98) }
+
+    .empty{
+      text-align:center;
+      color:var(--muted);
+      font-size:0.95rem;
+      padding:28px;
+    }
+
+    @media (max-width:900px){
+      .card img{ height:160px }
+      .lb-media{ height:64vh }
+    }
+    @media (max-width:520px){
+      .card img{ height:140px }
+      .lb-media{ height:56vh }
+      header{flex-direction:column; align-items:flex-start; gap:8px}
+      .filters{width:100%; justify-content:flex-start; overflow:auto; padding-bottom:6px}
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Beautiful Image Gallery</h1>
+        <div class="subtitle">Filters, lightbox, transitions & mobile support</div>
+      </div>
+
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="nature">Nature</button>
+        <button class="filter-btn" data-filter="ui">UI</button>
+        <button class="filter-btn" data-filter="app">App</button>
+        <button class="filter-btn" data-filter="people">People</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="gallery" id="gallery">
+        <article class="card" data-category="nature" data-index="0" data-title="Sunset Lake">
+          <img src="images/imagg1.jpg" alt="Sunset Lake">
+          <div class="meta">
+            <div class="title">Sunset Lake</div>
+            <div class="tag">Nature</div>
+          </div>
+        </article>
+
+        <article class="card" data-category="ui" data-index="1" data-title="Dashboard UI">
+          <img src="images/imagg2.jpg" alt="Dashboard UI">
+          <div class="meta">
+            <div class="title">Dashboard UI</div>
+            <div class="tag">UI</div>
+          </div>
+        </article>
+
+        <article class="card" data-category="app" data-index="2" data-title="Music App">
+          <img src="images/imagg3.jpg" alt="Music App">
+          <div class="meta">
+            <div class="title">Music App</div>
+            <div class="tag">App</div>
+          </div>
+        </article>
+
+        <article class="card" data-category="people" data-index="3" data-title="Portrait">
+          <img src="images/imagg4.jpg" alt="Portrait">
+          <div class="meta">
+            <div class="title">Portrait</div>
+            <div class="tag">People</div>
+          </div>
+        </article>
+
+        <article class="card" data-category="nature" data-index="4" data-title="Forest Path">
+          <img src="images/imagg5.jpg" alt="Forest Path">
+          <div class="meta">
+            <div class="title">Forest Path</div>
+            <div class="tag">Nature</div>
+          </div>
+        </article>
+
+        <article class="card" data-category="ui" data-index="5" data-title="Profile Card">
+          <img src="images/imag6.jpg" alt="Profile Card">
+          <div class="meta">
+            <div class="title">Profile Card</div>
+            <div class="tag">UI</div>
+          </div>
+        </article>
+      </div>
+      <div id="empty" class="empty" style="display:none">No images in this category.</div>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="lb-card" role="dialog" aria-modal="true" aria-label="Image viewer">
+      <div class="lb-media" id="lb-media">
+        <img src="" alt="" id="lb-img">
+      </div>
+
+      <div class="lb-info">
+        <div class="lb-caption" id="lb-caption">Caption</div>
+        <div class="lb-controls">
+          <button class="icon-btn" id="zoomBtn" title="Zoom (click)">🔍</button>
+          <button class="icon-btn" id="closeBtn" title="Close (Esc)">✖</button>
+        </div>
+      </div>
+
+      <div class="side-nav" aria-hidden="false">
+        <button id="prevBtn" title="Previous (←)">◀</button>
+        <button id="nextBtn" title="Next (→)">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ JavaScript functionality -->
+  <script>
+    const cards = document.querySelectorAll(".card");
+    const lightbox = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbCaption = document.getElementById("lb-caption");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const closeBtn = document.getElementById("closeBtn");
+    const zoomBtn = document.getElementById("zoomBtn");
+    const filters = document.querySelectorAll(".filter-btn");
+    const emptyMsg = document.getElementById("empty");
+
+    let currentIndex = 0;
+    let zoomed = false;
+
+    // ---------- OPEN LIGHTBOX ----------
+    cards.forEach((card, index) => {
+      card.addEventListener("click", () => {
+        currentIndex = index;
+        showImage();
+        lightbox.classList.add("open");
+        lightbox.setAttribute("aria-hidden", "false");
+      });
+    });
+
+    // ---------- SHOW IMAGE ----------
+    function showImage() {
+      const card = cards[currentIndex];
+      const img = card.querySelector("img");
+      const title = card.dataset.title;
+      lbImg.src = img.src;
+      lbImg.alt = title;
+      lbCaption.textContent = title;
+    }
+
+    // ---------- CLOSE LIGHTBOX ----------
+    closeBtn.addEventListener("click", () => {
+      lightbox.classList.remove("open");
+      lightbox.setAttribute("aria-hidden", "true");
+      lbImg.style.transform = "scale(1)";
+      zoomed = false;
+    });
+
+    // ---------- PREV / NEXT ----------
+    prevBtn.addEventListener("click", () => {
+      currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+      showImage();
+    });
+    nextBtn.addEventListener("click", () => {
+      currentIndex = (currentIndex + 1) % cards.length;
+      showImage();
+    });
+
+    // ---------- KEYBOARD ----------
+    document.addEventListener("keydown", (e) => {
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") closeBtn.click();
+      if (e.key === "ArrowLeft") prevBtn.click();
+      if (e.key === "ArrowRight") nextBtn.click();
+    });
+
+    // ---------- ZOOM ----------
+    zoomBtn.addEventListener("click", () => {
+      zoomed = !zoomed;
+      lbImg.style.transform = zoomed ? "scale(1.4)" : "scale(1)";
+      lbImg.style.cursor = zoomed ? "zoom-out" : "zoom-in";
+    });
+
+    // ---------- FILTER ----------
+    filters.forEach(btn => {
+      btn.addEventListener("click", () => {
+        filters.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const filter = btn.dataset.filter;
+
+        let anyVisible = false;
+        cards.forEach(card => {
+          if (filter === "all" || card.dataset.category === filter) {
+            card.style.display = "";
+            anyVisible = true;
+          } else {
+            card.style.display = "none";
+          }
+        });
+        emptyMsg.style.display = anyVisible ? "none" : "block";
+      });
+    });
+  </script>
+</body>
+</html>
